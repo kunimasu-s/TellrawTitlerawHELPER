@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>tellraw/titleraw HELPER</title>
+    <style>
+        :root {
+            --bg: #ffffff;
+            --panel: #efefef;
+            --text: #000000;
+            --text-sub: #222222;
+            --border: #00aaaa;
+            --input-bg: #ffffff;
+            --accent: #009900;
+            --font-mono: 'JetBrains Mono', 'Consolas', 'Courier New', monospace;
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 650px;
+            padding: 2.5rem;
+            border: 1px solid var(--border);
+            background-color: var(--panel);
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        h1 {
+            font-size: 1.4rem;
+            text-align: center;
+            letter-spacing: 0.05rem;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 1.2rem;
+            margin-top: 0;
+            font-weight: 700;
+        }
+
+        .section {
+            margin-top: 1.8rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            margin-bottom: 0.6rem;
+            color: var(--text-sub);
+            font-weight: 600;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 8px;
+            background-color: var(--input-bg);
+            padding: 4px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+        }
+
+        button {
+            background-color: transparent;
+            color: var(--text-sub);
+            border: none;
+            padding: 10px 15px;
+            cursor: pointer;
+            flex: 1;
+            font-family: var(--font-sans);
+            font-size: 0.85rem;
+            font-weight: 500;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+
+        button:hover {
+            color: var(--text);
+            background-color: #222;
+        }
+
+        button.active {
+            background-color: var(--accent);
+            color: var(--bg);
+            font-weight: 700;
+        }
+
+        /* 入力エリアは等幅フォント */
+        input[type="text"], textarea {
+            width: 100%;
+            padding: 14px;
+            background-color: var(--input-bg);
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-family: var(--font-mono);
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input[type="text"]:focus, textarea:focus {
+            border-color: var(--text);
+        }
+
+        textarea {
+            height: 120px;
+            resize: vertical;
+            line-height: 1.5;
+        }
+
+        .result-container {
+            margin-top: 1rem;
+            padding: 1.2rem;
+            border: 1px solid var(--border);
+            background-color: #000;
+            border-radius: 8px;
+            min-height: 50px;
+        }
+
+        #result {
+            word-break: break-all;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            font-family: var(--font-mono);
+            color: #eeeeee;
+        }
+
+        .copy-btn {
+            width: 100%;
+            margin-top: 1.2rem;
+            background-color: var(--text);
+            color: var(--bg);
+            border: none;
+            font-weight: 700;
+            padding: 15px;
+            cursor: pointer;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-family: var(--font-sans);
+            transition: opacity 0.2s;
+        }
+
+        .copy-btn:hover {
+            opacity: 0.9;
+        }
+
+        .copy-btn:active {
+            transform: scale(0.99);
+        }
+
+        .hint {
+            font-size: 0.75rem;
+            color: #666;
+            margin-top: 0.8rem;
+            line-height: 1.4;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .hint b {
+            color: #888;
+            font-family: var(--font-mono);
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>tellraw/titleraw HELPER</h1>
+
+    <div class="section">
+        <label>対象セレクター</label>
+        <input type="text" id="selector-input" value="@a" spellcheck="false" oninput="updateCommand()">
+    </div>
+
+    <div class="section">
+        <label>コマンドの種類</label>
+        <div class="btn-group">
+            <button id="cmd-tellraw" class="active" onclick="setCommand('tellraw')">tellraw</button>
+            <button id="cmd-titleraw" onclick="setCommand('titleraw')">titleraw</button>
+        </div>
+    </div>
+
+    <div id="titleraw-options" class="section hidden">
+        <label>表示モード</label>
+        <div class="btn-group">
+            <button id="type-title" class="active" onclick="setTitleType('title')">title</button>
+            <button id="type-subtitle" onclick="setTitleType('subtitle')">subtitle</button>
+            <button id="type-actionbar" onclick="setTitleType('actionbar')">actionbar</button>
+        </div>
+    </div>
+
+    <div class="section">
+        <label>メッセージ内容</label>
+        <textarea id="message-input" placeholder="テキストを入力..." spellcheck="false" oninput="updateCommand()"></textarea>
+        <div class="hint">
+            <span><b>{ @s }</b> セレクター</span>
+            <span><b>{ @s, score }</b> スコア</span>
+            <span><b>Enter</b> 改行</span>
+        </div>
+    </div>
+
+    <div class="section">
+        <label>生成されたコマンド</label>
+        <div class="result-container">
+            <div id="result"></div>
+        </div>
+        <button class="copy-btn" id="copy-btn" onclick="copyToClipboard()">コマンドをコピー</button>
+    </div>
+</div>
+
+<script>
+    let mainCommand = "tellraw";
+    let titleType = "title";
+
+    function setCommand(cmd) {
+        mainCommand = cmd;
+        document.getElementById('titleraw-options').classList.toggle('hidden', cmd !== 'titleraw');
+        updateButtons('cmd', 'cmd-' + cmd);
+        updateCommand();
+    }
+
+    function setTitleType(type) {
+        titleType = type;
+        updateButtons('type', 'type-' + type);
+        updateCommand();
+    }
+
+    function updateButtons(prefix, activeId) {
+        document.querySelectorAll(`button[id^="${prefix}-"]`).forEach(btn => btn.classList.remove('active'));
+        document.getElementById(activeId).classList.add('active');
+    }
+
+    function parseRawtext(input) {
+        if (!input) return '{"text":""}';
+        const regex = /({.+?})/g;
+        const tokens = input.split(regex);
+        let parts = [];
+        tokens.forEach(token => {
+            if (!token) return;
+            if (token.startsWith('{') && token.endsWith('}')) {
+                const content = token.slice(1, -1).trim();
+                if (content.includes(',')) {
+                    const [target, objective] = content.split(',').map(s => s.trim());
+                    parts.push(`{"score":{"name":"${target}","objective":"${objective}"}}`);
+                } else {
+                    parts.push(`{"selector":"${content}"}`);
+                }
+            } else {
+                const escapedText = token.replace(/\n/g, '\\n').replace(/"/g, '\\"');
+                parts.push(`{"text":"${escapedText}"}`);
+            }
+        });
+        return parts.join(',');
+    }
+
+    function updateCommand() {
+        const selector = document.getElementById('selector-input').value || "@a";
+        const message = document.getElementById('message-input').value;
+        let cmd = `/execute as ${selector} run ${mainCommand} @s `;
+        if (mainCommand === 'titleraw') cmd += `${titleType} `;
+        const rawtextContents = parseRawtext(message);
+        cmd += `{"rawtext":[${rawtextContents}]}`;
+        document.getElementById('result').innerText = cmd;
+    }
+
+    function copyToClipboard() {
+        const text = document.getElementById('result').innerText;
+        if (!text) return;
+        navigator.clipboard.writeText(text).then(() => {
+            const btn = document.getElementById('copy-btn');
+            const originalText = btn.innerText;
+            btn.innerText = "コピーしました！";
+            setTimeout(() => { btn.innerText = originalText; }, 1500);
+        });
+    }
+    updateCommand();
+</script>
+
+</body>
+</html>
